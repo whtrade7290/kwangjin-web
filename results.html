@@ -329,76 +329,9 @@
                           </th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody id="results-table-body">
                         <tr>
-                          <td>2018</td>
-                          <td>농업회사법인 해담토(유) 신축공사 자재납품</td>
-                          <td>36,000평</td>
-                        </tr>
-                        <tr>
-                          <td>2019</td>
-                          <td>정읍 유리온실 신축공사 (아람, 이음)</td>
-                          <td>-</td>
-                        </tr>
-                        <tr>
-                          <td>2019~2021</td>
-                          <td>부여지구 수출전문 스마트팜 온실신축사업 건축공사 자재납품 (우듬지팜, 올라온, 달콤농장 등)</td>
-                          <td>30,500평</td>
-                        </tr>
-                        <tr>
-                          <td>2020</td>
-                          <td>경북 상주 스마트팜 혁신밸리 자재납품</td>
-                          <td>6,000평</td>
-                        </tr>
-                        <tr>
-                          <td>2020</td>
-                          <td>고흥 유리온실신축공사 자재납품</td>
-                          <td>-</td>
-                        </tr>
-                        <tr>
-                          <td>2021</td>
-                          <td>전북 김제 스마트팜 혁신밸리 자재납품</td>
-                          <td>10,000평</td>
-                        </tr>
-                        <tr>
-                          <td>2021~</td>
-                          <td>전남 고흥 스마트팜 혁신밸리 자재납품</td>
-                          <td>24,000평</td>
-                        </tr>
-                        <tr>
-                          <td>2022</td>
-                          <td>창원 (주)미리내 농업 유리온실 신축공사 자재납품</td>
-                          <td>-</td>
-                        </tr>
-                        <tr>
-                          <td>2022</td>
-                          <td>밀양 망고재배온실 신축공사 자재납품</td>
-                          <td>6,000평</td>
-                        </tr>
-                        <tr>
-                          <td>2023</td>
-                          <td>경남 밀양 스마트팜 혁신밸리 4,5 동 자재납품</td>
-                          <td>-</td>
-                        </tr>
-                        <tr>
-                          <td>2023</td>
-                          <td>부여 우듬지팜 업체류온실 신축공사 자재납품</td>
-                          <td>-</td>
-                        </tr>
-                        <tr>
-                          <td>2024</td>
-                          <td>평택 유리온실 신축공사 자재납품</td>
-                          <td>-</td>
-                        </tr>
-                        <tr>
-                          <td>2024</td>
-                          <td>충청북도 농업기술원 유리온실 신축공사 자재납품</td>
-                          <td>-</td>
-                        </tr>
-                        <tr>
-                          <td>2024</td>
-                          <td>충북 음성 유리온실신축공사 자재납품</td>
-                          <td>-</td>
+                          <td colspan="3" style="text-align: center;">주요 실적을 불러오는 중입니다.</td>
                         </tr>
                       </tbody>
                     </table>
@@ -485,6 +418,70 @@
   <script src="./assets/js/plugins/choices.min.js"></script>
   <!--  Plugin for Parallax, full documentation here: https://github.com/wagerfield/parallax  -->
   <script src="./assets/js/plugins/parallax.min.js"></script>
+  <script>
+    function parseResultsCsv(csv) {
+      const rows = [];
+      let row = [];
+      let value = "";
+      let quoted = false;
+
+      for (let i = 0; i < csv.length; i += 1) {
+        const char = csv[i];
+        const next = csv[i + 1];
+
+        if (char === '"' && quoted && next === '"') {
+          value += '"';
+          i += 1;
+        } else if (char === '"') {
+          quoted = !quoted;
+        } else if (char === "," && !quoted) {
+          row.push(value.trim());
+          value = "";
+        } else if ((char === "\n" || char === "\r") && !quoted) {
+          if (char === "\r" && next === "\n") i += 1;
+          row.push(value.trim());
+          if (row.some(Boolean)) rows.push(row);
+          row = [];
+          value = "";
+        } else {
+          value += char;
+        }
+      }
+
+      if (value || row.length) {
+        row.push(value.trim());
+        rows.push(row);
+      }
+
+      return rows;
+    }
+
+    fetch(`./data/results.csv?v=${Date.now()}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`CSV load failed: ${response.status}`);
+        return response.text();
+      })
+      .then((csv) => {
+        const rows = parseResultsCsv(csv).slice(1);
+        const tableBody = document.getElementById("results-table-body");
+        tableBody.replaceChildren();
+
+        rows.forEach(([year, project, area]) => {
+          const tr = document.createElement("tr");
+          [year, project, area].forEach((text) => {
+            const td = document.createElement("td");
+            td.textContent = text || "-";
+            tr.appendChild(td);
+          });
+          tableBody.appendChild(tr);
+        });
+      })
+      .catch((error) => {
+        console.error(error);
+        document.getElementById("results-table-body").innerHTML =
+          '<tr><td colspan="3" style="text-align: center;">주요 실적을 불러오지 못했습니다.</td></tr>';
+      });
+  </script>
   <!-- Control Center for Soft UI Kit: parallax effects, scripts for the example pages etc -->
   <!--  Google Maps Plugin    -->
   <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDTTfWur0PDbZWPr7Pmq8K3jiDp0_xUziI"></script>
